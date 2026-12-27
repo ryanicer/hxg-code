@@ -1,0 +1,77 @@
+# --- env / secrets ---
+**/.env
+**/.env.local
+**/.env.*.local
+apps/backend/.env
+apps/backend/.env.production
+apps/web/.env
+apps/web/.env.development
+apps/web/.env.production
+apps/app/.env
+firmware/esp32cam/config.json
+# --- keys / certs / mobile signing ---
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.ppk
+*.mobileprovision
+*.provisionprofile
+*.p8
+*.cer
+*.crt
+*.der
+key.properties
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+# --- dependency private registry credentials ---
+.npmrc
+.yarnrc
+.yarnrc.yml
+.pypirc
+pip.conf
+pip.ini
+.netrc
+.git-credentials
+nuget.config
+gradle.properties
+# --- firmware build / ESP-IDF ---
+firmware/esp32cam/build/
+firmware/esp32cam/sdkconfig
+firmware/esp32cam/sdkconfig.old
+firmware/esp32cam/.espressif/
+# --- runtime / logs / caches ---
+apps/backend/log/*
+!apps/backend/log/.gitkeep
+apps/backend/logs/*
+!apps/backend/logs/.gitkeep
+apps/backend/media/
+apps/backend/venv/
+apps/backend/celerybeat-schedule*
+__pycache__/
+*.pyc
+*.log
+apps/web/node_modules/
+apps/web/dist/
+apps/app/node_modules/
+apps/app/unpackage/
+# --- databases / dumps / redis ---
+*.sqlite3
+*.db
+*.sql
+dump.rdb
+# --- firmware binaries / map ---
+*.bin
+*.elf
+*.map
+# --- editor / OS files ---
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
