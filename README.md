@@ -47,3 +47,4 @@ HXG（好习惯）项目新仓（Gate 0 决策 A：新仓干净初始提交、�
 - Gate 0 尚未放行：分支保护与旧仓归档等阻塞项以审计报告与基线报告为准；本地提交暂不 push，待评审后推送。
 
 <!-- HXG-9 required-check gate 验证用临时改动（测试 PR，不合并） -->
+<!-- 第二次触发：用于观察 required check 从 queued/in_progress 到 success 的过程 -->
