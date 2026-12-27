@@ -1,0 +1,101 @@
+name: backend-ci
+
+# HXG-9 Gate 0 R-2 前置：后端最小可运行 CI 底座
+# 只做静态检查 + 迁移漂移检查 + 两组基线测试，不含部署与真实密钥。
+
+on:
+  pull_request:
+    branches:
+      - main
+
+# 最小权限：只需要读仓库内容，不需要写权限或其它 scope
+permissions:
+  contents: read
+
+# 同一 PR 的新推送取消上一轮运行，避免堆积
+concurrency:
+  group: backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-ci:
+    name: backend-ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_DB: hxg_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-postgres-not-a-secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hxg_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:5
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    # CI 专用占位/假值：不含任何真实密钥，也不从仓库读取 .env
+    env:
+      SECRET_KEY: ci-placeholder-secret-key-for-hxg-code-ci-only
+      DEBUG: "False"
+      ENVIRONMENT: test
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DB_NAME: hxg_db
+      DB_USER: postgres
+      DB_PASSWORD: ci-postgres-not-a-secret
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      REDIS_URL: redis://127.0.0.1:6379/0
+      CELERY_TASK_ALWAYS_EAGER: "True"
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      DEEPSEEK_API_KEY: ci-placeholder
+      DEEPSEEK_BASE_URL: http://127.0.0.1:1/ci-placeholder
+      LUCHEN_DEEPSEEK_API_KEY: ci-placeholder
+      LUCHEN_DEEPSEEK_BASE_URL: http://127.0.0.1:1/ci-placeholder
+      ARK_API_KEY: ci-placeholder
+      ARK_BASE_URL: http://127.0.0.1:1/ci-placeholder
+      ARK_LLM_MODEL: ci-placeholder
+      LOG_LEVEL: INFO
+
+    defaults:
+      run:
+        working-directory: apps/backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: apps/backend/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: Migration drift check
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Devices tests (baseline, expect 53)
+        run: python manage.py test devices
+
+      - name: Points transaction tests (baseline, expect 2)
+        run: python manage.py test points.tests.test_transaction
