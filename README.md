@@ -45,3 +45,5 @@ HXG（好习惯）项目新仓（Gate 0 决策 A：新仓干净初始提交、�
 - 密钥治理代码整改（C-01 ~ C-04）在本地分支 `gate0-secret-hardening` 进行：`SECRET_KEY` 无硬编码默认值、`DEBUG` 默认 `False`、移除密钥/密码明文打印、敏感日志统一脱敏、接入 EMAIL/MEDIA/上传限制/日志/环境标识配置；`ENVIRONMENT=production` 时对 `DEBUG=True` 与 `ALLOWED_HOSTS` 含 `*` 做启动失败断言。
 - 非阻塞复核项登记在 [apps/backend/README.md](apps/backend/README.md) 的「已知非阻塞项（Gate 0 复核登记）」。
 - Gate 0 尚未放行：分支保护与旧仓归档等阻塞项以审计报告与基线报告为准；本地提交暂不 push，待评审后推送。
+
+<!-- HXG-9 required-check gate 验证用临时改动（测试 PR，不合并） -->
