@@ -4,6 +4,7 @@ from rest_framework.permissions import AllowAny
 from django.utils import timezone
 from datetime import timedelta
 import json
+import ipaddress
 import logging
 
 from .services import DeviceHeartbeatService
@@ -40,6 +41,16 @@ def device_heartbeat(request):
                 'code': 400,
                 'message': '缺少必要参数'
             }, status=400)
+
+        # 校验可选 IP 地址格式，非法时不覆盖设备已有 IP
+        if ip_address:
+            try:
+                ipaddress.IPv4Address(ip_address)
+            except (ValueError, TypeError):
+                return JsonResponse({
+                    'code': 400,
+                    'message': '无效的IP地址'
+                }, status=400)
         
         # 验证设备认证（API key）
         try:

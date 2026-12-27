@@ -516,10 +516,13 @@ def upload_logs(request):
             api_key=token,
             status=1,
             expires_at__gt=timezone.now(),
-            device__mac_address=mac_address,  # 使用归一化后的 MAC 地址匹配数据库存储的格式
             device__is_deleted=False
         )
         device = auth.device
+        # 数据库中的 MAC 可能带冒号/连字符或大小写不同，统一归一化后再比较
+        stored_mac_address = device.mac_address.replace(':', '').replace('-', '').upper()
+        if stored_mac_address != mac_address:
+            raise DeviceAuth.DoesNotExist
     except DeviceAuth.DoesNotExist:
         return JsonResponse({'code': 401, 'message': '设备认证失败'}, status=401)
     # 日志等级映射并创建日志

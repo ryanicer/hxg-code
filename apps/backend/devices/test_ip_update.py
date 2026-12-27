@@ -119,6 +119,9 @@ class DeviceIPUpdateTestCase(TestCase):
     
     def test_heartbeat_invalid_ip_address(self):
         """测试无效IP地址的心跳"""
+        self.device.ip_address = '192.0.2.100'
+        self.device.save()
+
         url = reverse('device-heartbeat')
         data = {
             'mac_address': self.device.mac_address,
@@ -130,11 +133,14 @@ class DeviceIPUpdateTestCase(TestCase):
         
         response = self.client.post(url, data, format='json')
         
-        # 检查响应状态码（应该仍然成功）
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # 非法IP应被拒绝
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        response_data = response.json()
+        self.assertEqual(response_data['code'], 400)
+        self.assertEqual(response_data['message'], '无效的IP地址')
         
         # 刷新设备对象
         self.device.refresh_from_db()
         
-        # 检查IP地址是否已更新（当前实现会接受任何IP地址）
-        self.assertEqual(self.device.ip_address, 'invalid_ip')
+        # 原有合法IP地址不得被覆盖
+        self.assertEqual(self.device.ip_address, '192.0.2.100')

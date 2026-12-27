@@ -310,3 +310,38 @@ class DeviceHeartbeatAPITestCase(TestCase):
         response_data = response.json()
         self.assertEqual(response_data['code'], 400)
         self.assertEqual(response_data['message'], '缺少必要参数')
+
+
+class UploadLogsAPITestCase(TestCase):
+    """设备日志上传接口测试用例"""
+
+    def setUp(self):
+        """测试前准备"""
+        self.device = Device.objects.create(
+            mac_address='00:11:22:33:44:55',
+            firmware_version='1.0.0',
+            status=1
+        )
+        self.auth = DeviceAuth.objects.create(
+            device=self.device,
+            api_key='valid_api_key',
+            expires_at=timezone.now() + timedelta(days=30),
+            status=1
+        )
+        self.client = APIClient()
+
+    def test_upload_logs_mac_mismatch_returns_401(self):
+        """token 有效但 MAC 不匹配返回 401"""
+        url = reverse('device-upload-logs')
+        data = {
+            'mac_address': 'AA:BB:CC:DD:EE:FF',
+            'token': self.auth.api_key,
+            'logLevel': 1,
+            'detail': 'test log'
+        }
+        response = self.client.post(url, data, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        response_data = response.json()
+        self.assertEqual(response_data['code'], 401)
+        self.assertEqual(response_data['message'], '设备认证失败')
