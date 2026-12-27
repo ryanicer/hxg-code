@@ -1,10 +1,10 @@
 # hxg-preview
 
-HXG（好习惯）项目新仓（Gate 0 方案 B：干净初始提交、不复用旧仓历史）。
+HXG（好习惯）项目新仓（Gate 0 决策 A：新仓干净初始提交、不复用旧仓历史、不做历史清洗、旧仓只读归档）。
 
 ## 目录约定
 
-目标结构（按 Gate 0 方案逐步迁入，当前 `main` 仅有脚手架文件）：
+目标结构（按 Gate 0 决策 A 逐步迁入，当前 `main` 仅有脚手架文件）：
 
 | 目录 | 用途 | 状态 |
 | --- | --- | --- |
@@ -24,8 +24,8 @@ HXG（好习惯）项目新仓（Gate 0 方案 B：干净初始提交、不复�
 
 ## 环境变量
 
-根目录 `.env.example` 为 42 个生效变量的占位模板（`DEBUG=False`，无任何真实值）。
-后端实际运行时以 `apps/backend/.env.example` 为准：复制为 `apps/backend/.env` 后填入本地值，`.env` 已被忽略，严禁提交。
+根目录 `.env.example` 与 `apps/backend/.env.example` 内容保持同步，均为 42 个生效变量的占位模板（`DEBUG=False`，无任何真实值）。
+运行时以 `apps/backend/.env.example` 为基准：复制为 `apps/backend/.env` 后填入本地值，`.env` 已被忽略，严禁提交。
 
 ## 启动入口
 
@@ -42,5 +42,6 @@ HXG（好习惯）项目新仓（Gate 0 方案 B：干净初始提交、不复�
 
 - 新仓 `ryanicer/hxg-preview` 为私有空仓，`main` 从干净初始提交开始（仅 `README.md`、`.gitignore`、`.env.example`）。
 - 旧仓 `D:\proj\hxg\HXG` 只读，不迁入历史；旧密钥一律作废/轮换。
-- 密钥治理代码整改（C-01 ~ C-04）在本地分支 `gate0-secret-hardening` 进行：`SECRET_KEY` 无硬编码默认值、`DEBUG` 默认 `False`、移除密钥/密码明文打印、接入 EMAIL/MEDIA/上传限制/日志/环境标识配置。
+- 密钥治理代码整改（C-01 ~ C-04）在本地分支 `gate0-secret-hardening` 进行：`SECRET_KEY` 无硬编码默认值、`DEBUG` 默认 `False`、移除密钥/密码明文打印、敏感日志统一脱敏、接入 EMAIL/MEDIA/上传限制/日志/环境标识配置；`ENVIRONMENT=production` 时对 `DEBUG=True` 与 `ALLOWED_HOSTS` 含 `*` 做启动失败断言。
+- 非阻塞复核项登记在 [apps/backend/README.md](apps/backend/README.md) 的「已知非阻塞项（Gate 0 复核登记）」。
 - Gate 0 尚未放行：分支保护与旧仓归档等阻塞项以审计报告与基线报告为准；本地提交暂不 push，待评审后推送。

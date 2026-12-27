@@ -72,6 +72,17 @@ ENVIRONMENT = (os.getenv('ENVIRONMENT') or 'development').strip() or 'developmen
 
 ALLOWED_HOSTS = _env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1')
 
+# 生产环境启动安全断言：不满足直接启动失败，避免静默放行不安全配置
+if ENVIRONMENT.lower() == 'production':
+    if DEBUG:
+        raise ImproperlyConfigured(
+            "ENVIRONMENT=production 时禁止 DEBUG=True：请在 .env 或环境变量中设置 DEBUG=False。"
+        )
+    if '*' in ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            "ENVIRONMENT=production 时 ALLOWED_HOSTS 不允许包含 '*'：请配置明确的主机白名单。"
+        )
+
 
 # Application definition
 

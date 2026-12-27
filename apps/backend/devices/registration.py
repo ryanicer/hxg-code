@@ -11,6 +11,7 @@ import logging
 from .models import Device, DeviceBinding, DeviceBindingToken, DeviceLog
 from .serializers import DeviceRegistrationSerializer
 from .services import DeviceAuthenticationService
+from core.logging_utils import mask_secret
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,9 @@ class DeviceRegistrationView(viewsets.ViewSet):
             firmware_version: 固件版本
             token: 绑定令牌
         """
-        logger.info(f"设备注册请求: {request.data}")
+        data = request.data
+        request_fields = list(data.keys()) if hasattr(data, 'keys') else type(data).__name__
+        logger.info(f"设备注册请求字段: {request_fields}")
         
         serializer = DeviceRegistrationSerializer(data=request.data)
         
@@ -38,7 +41,7 @@ class DeviceRegistrationView(viewsets.ViewSet):
         firmware_version = serializer.validated_data['firmware_version']
         token = serializer.validated_data['token']
         
-        logger.info(f"设备注册参数: MAC={mac_address}, 固件版本={firmware_version}, 令牌={token}")
+        logger.info(f"设备注册参数: MAC={mac_address}, 固件版本={firmware_version}, 令牌={mask_secret(token)}")
         
         try:
             # 获取令牌对象
@@ -46,7 +49,7 @@ class DeviceRegistrationView(viewsets.ViewSet):
             
             # 验证令牌状态和有效期
             if token_obj.status != 1 or token_obj.is_expired():
-                logger.error(f"无效的绑定令牌: {token}, 状态={token_obj.status}, 过期时间={token_obj.expires_at}")
+                logger.error(f"无效的绑定令牌: {mask_secret(token)}, 状态={token_obj.status}, 过期时间={token_obj.expires_at}")
                 return Response({
                     'code': 400,
                     'message': '无效的绑定令牌'
@@ -145,7 +148,7 @@ class DeviceRegistrationView(viewsets.ViewSet):
             })
             
         except DeviceBindingToken.DoesNotExist:
-            logger.error(f"无效的绑定令牌: {token}")
+            logger.error(f"无效的绑定令牌: {mask_secret(token)}")
             return Response({
                 'code': 400,
                 'message': '无效的绑定令牌'

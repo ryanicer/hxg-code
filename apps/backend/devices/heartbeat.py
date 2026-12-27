@@ -9,6 +9,7 @@ import logging
 from .services import DeviceHeartbeatService
 from .models import Device, DeviceAuth, DeviceLog
 from django.utils import timezone
+from core.logging_utils import mask_secret
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +44,7 @@ def device_heartbeat(request):
         # 验证设备认证（API key）
         try:
             # 根据 token 和 mac_address 验证 API 密钥对应的设备
-            logger.warning(f"认证参数调试: token={token}, mac_address={mac_address}, status=1, expires_at>{timezone.now()}, is_deleted=False")
+            logger.warning(f"认证参数调试: token={mask_secret(token)}, mac_address={mac_address}, status=1, expires_at>{timezone.now()}, is_deleted=False")
             token_obj = DeviceAuth.objects.get(
                 api_key=token,
                 status=1,
@@ -79,7 +80,7 @@ def device_heartbeat(request):
             })
             
         except DeviceAuth.DoesNotExist:
-            logger.warning(f"DeviceAuth.DoesNotExist: token={token}, mac_address={mac_address}")
+            logger.warning(f"DeviceAuth.DoesNotExist: token={mask_secret(token)}, mac_address={mac_address}")
             logger.warning(f"Device authentication failed: {mac_address}")
             return JsonResponse({
                 'code': 401,

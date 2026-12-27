@@ -9,6 +9,7 @@ import io
 
 from .models import Device, DeviceAuth, DeviceImage
 from .image_service import DeviceImageService
+from core.logging_utils import mask_secret
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ def device_upload_image(request):
         ).select_related('device').first()
         
         if not device_auth:
-            logger.warning(f"无效的API密钥: {api_key}")
+            logger.warning(f"无效的API密钥: {mask_secret(api_key)}")
             return JsonResponse({"status": "error", "message": "无效的API密钥"}, status=401)
         
         # 获取设备对象

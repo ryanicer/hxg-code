@@ -246,3 +246,14 @@ apps/backend/
 ├── manage.py       # Django 管理脚本
 └── requirements.txt # 项目依赖
 ```
+
+## 已知非阻塞项（Gate 0 复核登记，本次不修改）
+
+以下项目经 andy 复核确认为非阻塞项，仅登记留痕，待后续迭代处理：
+
+| 编号 | 项目 | 说明 |
+| --- | --- | --- |
+| NB-01 | 尾随空格 | 部分源码/模板行尾存在尾随空格，后续统一格式化清理，不影响功能与安全 |
+| NB-02 | `apps/backend/habit_advice_test_result.json` 入库 | 测试结果样例文件随源码入库，非密钥/非运行日志，后续评估迁移或移除 |
+| NB-03 | 死代码 | 存在未路由/未引用的重复实现与历史遗留代码（如 `devices/device_image_upload.py` 等），后续清理 |
+| NB-04 | 上传先整包读入 | 部分上传入口在大小校验前整包读入请求体/文件（如 `image_file.read()`、`request.body`），后续改为流式或先按 `UPLOAD_MAX_BYTES` 预检 |

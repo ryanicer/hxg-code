@@ -10,6 +10,7 @@ import logging
 from .models import Device, DeviceImage, DeviceAuth, DeviceBinding
 from .image_serializers import DeviceImageSerializer, DeviceImageUploadSerializer
 from .image_service import DeviceImageService
+from core.logging_utils import mask_secret
 
 logger = logging.getLogger(__name__)
 
@@ -178,9 +179,9 @@ def device_upload_image(request):
                 # 如果找不到对应的API密钥，尝试将api_key作为设备ID
                 device_id = int(api_key)
                 device = Device.objects.get(id=device_id, is_deleted=False)
-                logger.warning(f"使用设备ID作为API密钥: {api_key}")
+                logger.warning(f"使用设备ID作为API密钥: {mask_secret(api_key)}")
         except (ValueError, Device.DoesNotExist):
-            logger.warning(f"无效的API密钥或设备ID: {api_key}")
+            logger.warning(f"无效的API密钥或设备ID: {mask_secret(api_key)}")
             return JsonResponse({"status": "error", "message": "无效的API密钥或设备ID"}, status=401)
         
         # 检查设备状态

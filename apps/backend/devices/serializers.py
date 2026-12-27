@@ -4,6 +4,7 @@ import uuid
 import secrets
 from django.utils import timezone
 from datetime import timedelta
+from core.logging_utils import mask_secret
 import logging
 
 logger = logging.getLogger(__name__)
@@ -127,20 +128,21 @@ class DeviceRegistrationSerializer(serializers.Serializer):
     
     def validate_token(self, value):
         """验证令牌有效性"""
-        logger.info(f"验证令牌: {value}")
+        logger.info(f"验证令牌: {mask_secret(value)}")
         try:
             token_obj = DeviceBindingToken.objects.get(token=value, status=1)
             if token_obj.is_expired():
-                logger.error(f"令牌已过期: {value}, 过期时间: {token_obj.expires_at}")
+                logger.error(f"令牌已过期: {mask_secret(value)}, 过期时间: {token_obj.expires_at}")
                 token_obj.mark_as_expired()
                 raise serializers.ValidationError("令牌已过期")
-            logger.info(f"令牌验证成功: {value}, 用户ID: {token_obj.user.id}")
+            logger.info(f"令牌验证成功: {mask_secret(value)}, 用户ID: {token_obj.user.id}")
             return value
         except DeviceBindingToken.DoesNotExist:
-            logger.error(f"无效的令牌: {value}")
+            logger.error(f"无效的令牌: {mask_secret(value)}")
             raise serializers.ValidationError("无效的令牌")
     
     def validate(self, data):
         """验证所有字段"""
-        logger.info(f"验证设备注册数据: {data}")
+        safe_data = {k: (mask_secret(v) if k == 'token' else v) for k, v in data.items()}
+        logger.info(f"验证设备注册数据: {safe_data}")
         return data

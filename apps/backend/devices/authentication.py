@@ -6,6 +6,7 @@ import secrets
 import logging
 
 from .models import Device, DeviceBindingToken, DeviceLog
+from core.logging_utils import mask_secret
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +66,7 @@ class DeviceTokenAuthentication(authentication.BaseAuthentication):
                 
             return (device, None)
         except Device.DoesNotExist:
-            logger.error(f"Invalid device token: {device_token}")
+            logger.error(f"Invalid device token: {mask_secret(device_token)}")
             raise exceptions.AuthenticationFailed(_('无效的Token'))
     
     @staticmethod

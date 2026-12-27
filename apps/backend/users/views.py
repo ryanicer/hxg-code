@@ -8,6 +8,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from django.conf import settings
 from django.db import transaction
 from core.views import BaseViewSet
+from core.logging_utils import mask_phone
 from .models import UserParent, Child, VerificationCode
 from .serializers import (
     UserRegisterSerializer,
@@ -20,14 +21,13 @@ from .serializers import (
 import logging
 import os
 
-# 配置日志
-log_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'logs')
-if not os.path.exists(log_dir):
-    os.makedirs(log_dir)
+# 配置日志（统一使用 settings.LOG_DIR，目录由 settings 启动时自动创建）
+log_dir = settings.LOG_DIR
+os.makedirs(log_dir, exist_ok=True)
 
 logger = logging.getLogger('verification_codes')
 logger.setLevel(logging.INFO)
-handler = logging.FileHandler(os.path.join(log_dir, 'verification_codes.log'))
+handler = logging.FileHandler(os.path.join(str(log_dir), 'verification_codes.log'), encoding='utf-8')
 handler.setFormatter(logging.Formatter('%(asctime)s - %(message)s'))
 logger.addHandler(handler)
 
@@ -98,8 +98,8 @@ class AuthViewSet(BaseViewSet):
         
         try:
             verification = VerificationCode.generate_code(phone)
-            # 将验证码记录到日志文件
-            logger.info(f"验证码已发送到 {phone}: {verification.code}")
+            # 仅记录脱敏手机号与验证码长度，不写入验证码明文
+            logger.info("验证码已发送到 %s（验证码内容已脱敏，长度=%s）", mask_phone(phone), len(str(verification.code)))
             return Response({'message': '验证码已发送'})
         except Exception as e:
             return Response({'error': str(e)}, status=400)

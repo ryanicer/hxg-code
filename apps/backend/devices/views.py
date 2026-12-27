@@ -17,6 +17,7 @@ from rest_framework.permissions import AllowAny  # 允许匿名访问流代理
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.http import JsonResponse
+from core.logging_utils import mask_secret
 import logging
 
 # 日志记录器
@@ -139,9 +140,6 @@ class DeviceViewSet(viewsets.ModelViewSet):
         """生成二维码配网码"""
         user = request.user
         
-        # 添加日志，打印请求数据
-        print("二维码配网请求数据:", request.data)
-        
         serializer = QRCodeNetworkDataSerializer(data=request.data)
         
         # 添加日志，检查序列化器是否有效
@@ -159,7 +157,6 @@ class DeviceViewSet(viewsets.ModelViewSet):
             return Response(token_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
         token_obj = token_serializer.save()
-        print("令牌创建成功:", token_obj.token, "过期时间:", token_obj.expires_at)
         
         # 准备二维码数据
         qr_data = {
@@ -491,7 +488,7 @@ class DeviceRegistrationView(viewsets.ViewSet):
 @csrf_exempt
 @require_POST
 def upload_logs(request):
-    logger.info(f"upload_logs request body: {request.body}")
+    logger.info(f"upload_logs request body length: {len(request.body)}")
     """设备上传日志: 通过请求体中的 mac_address, token, logLevel, detail 进行认证并记录日志"""
     try:
         data = json.loads(request.body)
@@ -507,7 +504,7 @@ def upload_logs(request):
     auth_header = request.META.get('HTTP_AUTHORIZATION', '')
     if auth_header.startswith('Token '):
         token = auth_header.split()[1]
-        logger.info(f"upload_logs token from header: {token}")
+        logger.info(f"upload_logs token from header: {mask_secret(token)}")
     else:
         token = data.get('token')
     logger.info(f"upload_logs params: raw_mac_address={raw_mac}, normalized_mac_address={mac_address}, token_length={len(token) if token else 0}, logLevel={log_level}, detail_length={len(detail) if detail else 0}")
