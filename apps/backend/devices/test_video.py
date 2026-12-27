@@ -110,9 +110,12 @@ class DeviceVideoStreamTestCase(TestCase):
         # 检查响应状态码
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         
-        # 检查响应内容
+        # 检查响应内容（当前契约返回后端代理流地址，避免小程序直连局域网 IP）
         self.assertIn('video_url', response.data)
-        self.assertEqual(response.data['video_url'], f"http://{self.device.ip_address}/stream")
+        self.assertEqual(
+            response.data['video_url'],
+            f"http://testserver{reverse('device-stream-proxy', args=[self.device.id])}"
+        )
         self.assertEqual(response.data['resolution'], '640x480')
         
         # 检查是否创建了日志

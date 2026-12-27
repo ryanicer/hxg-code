@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 import json
 from unittest.mock import patch
 
-from .models import Device, DeviceConfig, DeviceBinding, DeviceBindingToken, DeviceLog
+from .models import Device, DeviceConfig, DeviceBinding, DeviceBindingToken, DeviceLog, DeviceAuth
 
 UserParent = get_user_model()
 
@@ -44,7 +44,7 @@ class DeviceAPITestCase(TestCase):
         self.binding = DeviceBinding.objects.create(
             device=self.device,
             user=self.user,
-            bind_time=timezone.now(),
+            bind_time=timezone.now() - timedelta(seconds=1),
             status=1,  # 绑定中
             binding_method='QR'
         )
@@ -240,13 +240,12 @@ class DeviceHeartbeatAPITestCase(TestCase):
             status=0  # 离线状态
         )
         
-        # 创建设备令牌
-        self.token = DeviceBindingToken.objects.create(
-            token='test_token',
+        # 创建设备认证（API key）
+        self.token = DeviceAuth.objects.create(
             device=self.device,
-            user=self.user,
+            api_key='test_token',
             expires_at=timezone.now() + timedelta(days=30),
-            status=0  # 已使用状态
+            status=1
         )
         
         # 创建API客户端
@@ -257,7 +256,7 @@ class DeviceHeartbeatAPITestCase(TestCase):
         url = reverse('device-heartbeat')
         data = {
             'mac_address': self.device.mac_address,
-            'token': self.token.token
+            'token': self.token.api_key
         }
         response = self.client.post(url, data, format='json')
         
@@ -275,7 +274,7 @@ class DeviceHeartbeatAPITestCase(TestCase):
         url = reverse('device-heartbeat')
         data = {
             'mac_address': 'invalid_mac',
-            'token': self.token.token
+            'token': self.token.api_key
         }
         response = self.client.post(url, data, format='json')
         

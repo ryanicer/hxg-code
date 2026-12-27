@@ -30,7 +30,7 @@ def device_heartbeat(request):
         mac_address = data.get('mac_address')
         # 统一将 mac_address 去除冒号并大写，确保与数据库一致
         raw_mac_address = mac_address
-        mac_address = raw_mac_address.replace(':', '').upper() if raw_mac_address else raw_mac_address
+        mac_address = raw_mac_address.replace(':', '').replace('-', '').upper() if raw_mac_address else raw_mac_address
         logger.info(f"Heartbeat MAC normalized: raw={raw_mac_address}, normalized={mac_address}")
         token = data.get('token')
         ip_address = data.get('ip_address')  # 获取IP地址
@@ -49,14 +49,17 @@ def device_heartbeat(request):
                 api_key=token,
                 status=1,
                 expires_at__gt=timezone.now(),
-                device__mac_address=mac_address,
                 device__is_deleted=False
             )
             device = token_obj.device
-            
+            # 数据库中的 MAC 可能带冒号/连字符或大小写不同，统一归一化后再比较
+            stored_mac_address = device.mac_address.replace(':', '').replace('-', '').upper()
+            if stored_mac_address != mac_address:
+                raise DeviceAuth.DoesNotExist
+
             # 更新设备在线状态和IP地址
             DeviceHeartbeatService.update_device_status(
-                mac_address=mac_address, 
+                mac_address=device.mac_address,
                 is_online=True,
                 ip_address=ip_address
             )

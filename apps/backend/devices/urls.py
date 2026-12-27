@@ -6,9 +6,9 @@ from .image_views import DeviceImageViewSet, device_upload_image
 from .views import upload_logs
 
 router = DefaultRouter()
-router.register(r'', views.DeviceViewSet, basename='device')
 router.register(r'register', views.DeviceRegistrationView, basename='device-register')
 router.register(r'images', DeviceImageViewSet, basename='device-image')
+router.register(r'', views.DeviceViewSet, basename='device')
 
 urlpatterns = [
     path('heartbeat/', device_heartbeat, name='device-heartbeat'),

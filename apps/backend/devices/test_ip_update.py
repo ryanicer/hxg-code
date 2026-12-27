@@ -6,7 +6,7 @@ from django.utils import timezone
 from datetime import timedelta
 import json
 
-from .models import Device, DeviceBindingToken
+from .models import Device, DeviceAuth
 from .heartbeat import device_heartbeat
 from django.contrib.auth import get_user_model
 
@@ -31,13 +31,12 @@ class DeviceIPUpdateTestCase(TestCase):
             ip_address=''  # 初始IP为空
         )
         
-        # 创建设备令牌
-        self.token = DeviceBindingToken.objects.create(
-            token='test_token_123',
+        # 创建设备认证（API key）
+        self.token = DeviceAuth.objects.create(
             device=self.device,
+            api_key='test_token_123',
             expires_at=timezone.now() + timedelta(days=1),
-            status=0,  # 已使用状态，而不是有效状态
-            user=self.user  # 添加用户关联
+            status=1
         )
         
         # 创建API客户端
@@ -48,7 +47,7 @@ class DeviceIPUpdateTestCase(TestCase):
         url = reverse('device-heartbeat')
         data = {
             'mac_address': self.device.mac_address,
-            'token': self.token.token,
+            'token': self.token.api_key,
             'firmware_version': '1.0.0',
             'ip_address': '192.0.2.123',
             'status': 1
@@ -73,7 +72,7 @@ class DeviceIPUpdateTestCase(TestCase):
         url = reverse('device-heartbeat')
         data = {
             'mac_address': self.device.mac_address,
-            'token': self.token.token,
+            'token': self.token.api_key,
             'firmware_version': '1.0.0',
             'status': 1
         }
@@ -101,7 +100,7 @@ class DeviceIPUpdateTestCase(TestCase):
         url = reverse('device-heartbeat')
         data = {
             'mac_address': self.device.mac_address,
-            'token': self.token.token,
+            'token': self.token.api_key,
             'firmware_version': '1.0.0',
             'ip_address': '',  # 空IP地址
             'status': 1
@@ -123,7 +122,7 @@ class DeviceIPUpdateTestCase(TestCase):
         url = reverse('device-heartbeat')
         data = {
             'mac_address': self.device.mac_address,
-            'token': self.token.token,
+            'token': self.token.api_key,
             'firmware_version': '1.0.0',
             'ip_address': 'invalid_ip',  # 无效IP地址
             'status': 1
