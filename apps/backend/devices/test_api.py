@@ -19,7 +19,7 @@ class DeviceAPITestCase(TestCase):
         """测试前准备"""
         # 创建测试用户
         self.user = UserParent.objects.create_user(
-            phone='13800138002',
+            phone='13800000002',
             password='password123'
         )
         
@@ -146,7 +146,7 @@ class DeviceRegistrationAPITestCase(TestCase):
         """测试前准备"""
         # 创建测试用户
         self.user = UserParent.objects.create_user(
-            phone='13800138001',
+            phone='13800000001',
             password='password123'
         )
         
@@ -229,7 +229,7 @@ class DeviceHeartbeatAPITestCase(TestCase):
         """测试前准备"""
         # 创建测试用户
         self.user = UserParent.objects.create_user(
-            phone='13800138000',
+            phone='13800000000',
             password='password123'
         )
         

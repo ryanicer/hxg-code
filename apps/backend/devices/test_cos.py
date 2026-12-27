@@ -14,7 +14,7 @@ class COSServiceTestCase(TestCase):
         # 测试文件数据
         self.file_data = b'test file content'
         self.file_name = 'test_file.jpg'
-        self.file_url = 'https://test-bucket.cos.ap-guangzhou.myqcloud.com/device-images/20250318/test_file.jpg'
+        self.file_url = 'https://test-bucket.cos.example.com/device-images/20250318/test_file.jpg'
         
         # 模拟COS配置
         self.cos_config = {

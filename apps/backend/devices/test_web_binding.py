@@ -18,7 +18,7 @@ class WebBindingTokenTestCase(TestCase):
         """测试前准备"""
         # 创建测试用户
         self.user = UserParent.objects.create_user(
-            phone='13800138001',
+            phone='13800000001',
             password='password123'
         )
         

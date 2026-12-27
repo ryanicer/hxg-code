@@ -18,7 +18,7 @@ class DeviceRegistrationTestCase(TestCase):
             'device_name': '测试设备'
         }
         self.user = UserParent.objects.create(
-            phone='13800138000',
+            phone='13800000000',
             password='testpass123'
         )
 
@@ -74,7 +74,7 @@ class DeviceRegistrationTestCase(TestCase):
 class DeviceAuthenticationTestCase(TestCase):
     def setUp(self):
         self.user = UserParent.objects.create(
-            phone='13800138000',
+            phone='13800000000',
             password='testpass123'
         )
         self.device = Device.objects.create(
@@ -104,7 +104,7 @@ class DeviceAuthenticationTestCase(TestCase):
 class DeviceBindingTestCase(TestCase):
     def setUp(self):
         self.user = UserParent.objects.create(
-            phone='13800138000',
+            phone='13800000000',
             password='testpass123'
         )
         self.device = Device.objects.create(

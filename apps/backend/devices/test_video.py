@@ -17,7 +17,7 @@ class DeviceVideoStreamTestCase(TestCase):
         """测试前准备"""
         # 创建测试用户
         self.user = UserParent.objects.create_user(
-            phone='13800138003',
+            phone='13800000003',
             password='password123'
         )
         
@@ -26,7 +26,7 @@ class DeviceVideoStreamTestCase(TestCase):
             mac_address='00:11:22:33:44:77',
             firmware_version='1.0.0',
             status=1,  # 在线状态
-            ip_address='192.168.1.100'  # 设置IP地址
+            ip_address='192.0.2.100'  # 设置IP地址
         )
         
         # 创建设备配置（启用视频功能）
@@ -55,7 +55,7 @@ class DeviceVideoStreamTestCase(TestCase):
             mac_address='00:11:22:33:44:88',
             firmware_version='1.0.0',
             status=0,  # 离线状态
-            ip_address='192.168.1.101'
+            ip_address='192.0.2.101'
         )
         
         # 创建离线设备配置
@@ -79,7 +79,7 @@ class DeviceVideoStreamTestCase(TestCase):
             mac_address='00:11:22:33:44:99',
             firmware_version='1.0.0',
             status=1,  # 在线状态
-            ip_address='192.168.1.102'
+            ip_address='192.0.2.102'
         )
         
         # 创建禁用视频的设备配置

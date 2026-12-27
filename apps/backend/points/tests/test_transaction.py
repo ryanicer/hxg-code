@@ -7,7 +7,7 @@ class TransactionTest(TestCase):
     def setUp(self):
         # 创建一个家长
         self.parent = UserParent.objects.create(
-            phone='13800138000',
+            phone='13800000000',
             password='test123',
             nickname='测试家长'
         )

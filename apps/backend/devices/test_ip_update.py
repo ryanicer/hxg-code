@@ -19,7 +19,7 @@ class DeviceIPUpdateTestCase(TestCase):
         """测试前准备"""
         # 创建测试用户
         self.user = UserParent.objects.create_user(
-            phone='13800138004',
+            phone='13800000004',
             password='password123'
         )
         
@@ -50,7 +50,7 @@ class DeviceIPUpdateTestCase(TestCase):
             'mac_address': self.device.mac_address,
             'token': self.token.token,
             'firmware_version': '1.0.0',
-            'ip_address': '192.168.1.123',
+            'ip_address': '192.0.2.123',
             'status': 1
         }
         
@@ -63,7 +63,7 @@ class DeviceIPUpdateTestCase(TestCase):
         self.device.refresh_from_db()
         
         # 检查IP地址是否已更新
-        self.assertEqual(self.device.ip_address, '192.168.1.123')
+        self.assertEqual(self.device.ip_address, '192.0.2.123')
         
         # 检查设备状态是否已更新
         self.assertEqual(self.device.status, 1)
@@ -95,7 +95,7 @@ class DeviceIPUpdateTestCase(TestCase):
     def test_heartbeat_empty_ip_address(self):
         """测试空IP地址的心跳"""
         # 先设置一个IP地址
-        self.device.ip_address = '192.168.1.100'
+        self.device.ip_address = '192.0.2.100'
         self.device.save()
         
         url = reverse('device-heartbeat')
@@ -116,7 +116,7 @@ class DeviceIPUpdateTestCase(TestCase):
         self.device.refresh_from_db()
         
         # 检查IP地址是否保持不变（不应被空值覆盖）
-        self.assertEqual(self.device.ip_address, '192.168.1.100')
+        self.assertEqual(self.device.ip_address, '192.0.2.100')
     
     def test_heartbeat_invalid_ip_address(self):
         """测试无效IP地址的心跳"""
