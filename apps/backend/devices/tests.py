@@ -203,7 +203,7 @@ class DeviceMonitoringTestCase(TestCase):
 
     def test_device_status_check(self):
         # 测试设备状态检查
-        self.device.last_online_time = timezone.now() - timedelta(minutes=10)
+        self.device.last_online_time = timezone.now() - timedelta(minutes=11)
         self.device.save()
 
         DeviceHeartbeatService.check_device_status()
