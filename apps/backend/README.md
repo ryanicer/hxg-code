@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | Python | 3.11 | 必需 | `py -3.11 -m venv venv` 创建虚拟环境 |
 | PostgreSQL | 14.x | 必需 | 数据库只能使用 PostgreSQL，不能用 SQLite 代替 |
-| Redis | 5.x | 必需（Celery） | Celery broker/result backend，`redis://localhost:6379/0` |
+| Redis | 5.x | 必需（Celery/测试） | Celery broker/result backend 与测试缓存，`redis://localhost:6379/0` |
 
 **为什么必须用 PostgreSQL**：`habits/migrations/0002_update_habit_records.py` 直接执行原生 SQL
 `TRUNCATE TABLE habit_records CASCADE` 和 `CREATE INDEX`，SQLite 无法执行，迁移会中断。
@@ -198,6 +198,55 @@ $env:RUNNING_MAIN='true'; python manage.py runserver 0.0.0.0:8000
 
 迁移必须在种子之前（种子依赖表结构），Celery beat 必须在迁移之后（依赖 `django_celery_beat` 表），
 Redis 必须在 Celery 之前。
+
+## 测试（本地与 CI）
+
+> **先起 Redis 再跑测试**：`devices.tests.DeviceMonitoringTestCase.test_device_alert` 直接使用 Django
+> `CACHES`（`REDIS_URL`，默认 `redis://localhost:6379/0`）写入离线告警计数；Redis 未启动时该用例会以
+> `ConnectionRefusedError: [WinError 10061]` 报错。测试还要求 PostgreSQL 14 已启动、配置好 `SECRET_KEY`
+> 与 `DB_*`，并建议在进程内清除 `RUNNING_MAIN`。测试库由 Django 自动创建并销毁（`test_hxg_db`）。
+
+本地步骤（在 `apps/backend` 目录下执行）：
+
+```powershell
+# 1) 启动 PostgreSQL 14（若服务未启动，可用 pg_ctl，不要求改服务启动类型）
+& 'C:\Program Files\PostgreSQL\14\bin\pg_ctl.exe' status -D 'C:\Program Files\PostgreSQL\14\data'
+
+# 2) 启动 Redis 5.x（以 Docker 为例）
+docker run --name hxg-redis-test -d -p 6379:6379 redis:5.0
+docker exec hxg-redis-test redis-cli ping   # 预期 PONG
+# 本机 Docker CLI 不在 PATH 时，可先执行：
+# $env:PATH = 'D:\Docker\DockerDesktop\resources\bin;' + $env:PATH
+
+# 3) 在本进程内清理 RUNNING_MAIN，并确保 SECRET_KEY/DB_* 已通过本地 .env 或进程环境提供
+Remove-Item Env:RUNNING_MAIN -ErrorAction SilentlyContinue
+
+# 4) 运行测试（--noinput 避免已有 test_hxg_db 时等待交互确认）
+.\venv\Scripts\python.exe manage.py test devices --verbosity=2 --noinput
+.\venv\Scripts\python.exe manage.py test points.tests.test_transaction --verbosity=2 --noinput
+
+# 5) 按需清理测试容器
+docker stop hxg-redis-test; docker rm hxg-redis-test
+```
+
+预期：`manage.py test devices` 当前发现 53 个用例（39 个现有设备用例 + 13 个历史 `devices/tests.py` 用例
++ 1 个 `upload_logs` 用例），全部 `OK`；points 2 个事务用例 `OK`。
+
+CI 接入参考（本仓尚未接入 CI，由 HXG-9 负责落地；在 workflow job 中加入以下 Redis service，并设置
+`REDIS_URL=redis://localhost:6379/0` 与 PostgreSQL service/DB 环境变量）：
+
+```yaml
+services:
+  redis:
+    image: redis:5.0
+    ports:
+      - 6379:6379
+    options: >-
+      --health-cmd "redis-cli ping"
+      --health-interval 10s
+      --health-timeout 5s
+      --health-retries 5
+```
 
 ## 常见问题
 

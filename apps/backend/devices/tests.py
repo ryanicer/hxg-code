@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from .models import Device, DeviceBinding, DeviceLog, DeviceBindingToken
 from .services import DeviceAuthenticationService, DeviceHeartbeatService
 from .monitoring import DeviceMonitoringService
+from core.models import CommonConfig
 
 UserParent = get_user_model()
 
@@ -184,12 +185,21 @@ class DeviceBindingTestCase(TestCase):
 
 class DeviceMonitoringTestCase(TestCase):
     def setUp(self):
+        CommonConfig.objects.create(
+            config_key='device_heartbeat_timeout_minutes',
+            config_value='10',
+            description='设备心跳超时时间（分钟）'
+        )
+        DeviceHeartbeatService.get_timeout_minutes.cache_clear()
         self.device = Device.objects.create(
             mac_address='00:11:22:33:44:55',
             firmware_version='1.0.0',
             status=1,
             last_online_time=timezone.now()
         )
+
+    def tearDown(self):
+        DeviceHeartbeatService.get_timeout_minutes.cache_clear()
 
     def test_device_status_check(self):
         # 测试设备状态检查
