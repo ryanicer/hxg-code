@@ -1,0 +1,51 @@
+# HXG-8 基础设施 compose（hxg-code 单仓：infra/docker-compose.hxg.yml）
+# 范围（用户 2026-12-27 确认）：Docker 只容器化 PostgreSQL + Redis；
+# Django 后端保持原生 Python 3.11；前端与 ESP-IDF 都不进 Docker。
+#
+# 使用方式（由 scripts/start-hxg.ps1 的 Docker 路径自动调用，也可在仓库根手动执行）：
+#   docker compose -f infra/docker-compose.hxg.yml -p hxg-infra --env-file apps/backend/.env up -d
+# 说明：
+#   - DB_NAME / DB_USER / DB_PASSWORD / DB_PORT 由 --env-file 从 apps\backend\.env 读取（不复制、不写回）
+#   - HXG_DATA_ROOT 由脚本以进程环境变量传入，默认 D:/hxg-docker-data（必须 D 盘；脚本可用 -DataRoot 覆盖）
+#   - 数据卷使用 host bind mount 落在 D 盘；镜像存储位置由 Docker Desktop 的
+#     "Disk image location" 决定（脚本检测+提示，不自动改 Docker Desktop 设置）
+#   - 停止（保留数据）: docker compose -f infra/docker-compose.hxg.yml -p hxg-infra --env-file apps/backend/.env down
+#     必须带 --env-file（否则 POSTGRES_DB/USER/PASSWORD 的 :? 必填插值会报错）；不要加 -v；数据都在 D 盘宿主目录
+
+name: hxg-infra
+
+services:
+  postgres:
+    image: postgres:14
+    container_name: hxg-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?DB_NAME is required (apps/backend/.env)}
+      POSTGRES_USER: ${DB_USER:?DB_USER is required (apps/backend/.env)}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (apps/backend/.env)}
+      # 用子目录作为 PGDATA，避免空目录/丢文件导致 initdb 报非空目录
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - "${HXG_DATA_ROOT:-D:/hxg-docker-data}/postgres:/var/lib/postgresql/data"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:5.0
+    container_name: hxg-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - "${HXG_DATA_ROOT:-D:/hxg-docker-data}/redis:/data"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
