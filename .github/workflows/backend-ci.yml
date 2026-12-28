@@ -4,6 +4,9 @@ name: backend-ci
 # 只做静态检查 + 迁移漂移检查 + 两组基线测试，不含部署与真实密钥。
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
