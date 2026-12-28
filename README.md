@@ -21,7 +21,7 @@ HXG（好习惯）是一套面向家庭场景的儿童好习惯养成系统：�
 
 | 路径 | 状态 | 说明 |
 | --- | --- | --- |
-| `apps/backend/` | 已存在 | Django 5 后端：`users`、`habits`、`devices`、`coupons`、`points`、`ai`、`habit_statistics`、`feedback`、`core`、`reports` 等应用，以及 `hxg_backend` 配置、`manage.py`、`requirements.txt` |
+| `apps/backend/` | 已存在 | Django 5 后端：已注册进 `INSTALLED_APPS` 的应用为 `users`、`habits`、`ai`、`coupons`、`points`、`devices`、`habit_statistics`、`feedback`、`core`；另有 `hxg_backend` 配置、`manage.py`、`requirements.txt`。目录 `reports/`（仅 `services.py`）与 `backend/` 未出现在 `INSTALLED_APPS` 中，不作为已注册应用加载 |
 | `apps/web/` | 规划中 | Vue3 H5 前端，尚未迁入（`.gitignore` 已预留忽略规则） |
 | `apps/app/` | 规划中 | uni-app v3 客户端，尚未迁入 |
 | `firmware/esp32cam/` | 规划中 | ESP-IDF（C）ESP32-CAM 固件，尚未建立 |
@@ -111,10 +111,13 @@ Remove-Item Env:RUNNING_MAIN -ErrorAction SilentlyContinue
 # 与 CI 基线一致的两组测试（未验证）
 python manage.py test devices
 python manage.py test points.tests.test_transaction
+
+# 全量测试入口（未验证；需 PostgreSQL/Redis，用例是否全部可跑通尚未确认）
+python manage.py test
 ```
 
 - CI 期望基线：`devices` 53 个用例、`points.tests.test_transaction` 2 个用例（以工作流注释为准，本次未实跑）。
-- 仓库中还存在 `ai`、`users`、`habits`、`habit_statistics`、`core`、`feedback` 等应用的测试文件，但**未找到/未验证统一全量测试入口**，全量测试命令与通过情况待确认（由测试负责人确认后再写入本文）。
+- 全量入口为 `python manage.py test`（`apps/backend` 目录下执行，**未验证**）：同样需要 PostgreSQL 14 与 Redis 5.x 已启动并提供 `SECRET_KEY`/`DB_*`；由于仓库中还有 `ai`、`users`、`habits`、`habit_statistics`、`core`、`feedback` 等应用的测试文件，**用例是否全部可跑通尚未确认**，运行结果以实际执行为准。上述 CI 基线的两组命令是全量范围中的最小冒烟子集（只跑 `devices` 与 `points.tests.test_transaction`），用于 PR 快速门禁；`python manage.py test` 才覆盖全部已发现用例。
 
 ### Web（`apps/web`）与移动端（`apps/app`）
 
