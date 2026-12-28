@@ -306,3 +306,7 @@ apps/backend/
 | NB-02 | `apps/backend/habit_advice_test_result.json` 入库 | 测试结果样例文件随源码入库，非密钥/非运行日志，后续评估迁移或移除 |
 | NB-03 | 死代码 | 存在未路由/未引用的重复实现与历史遗留代码（如 `devices/device_image_upload.py` 等），后续清理 |
 | NB-04 | 上传先整包读入 | 部分上传入口在大小校验前整包读入请求体/文件（如 `image_file.read()`、`request.body`），后续改为流式或先按 `UPLOAD_MAX_BYTES` 预检 |
+
+> 2026-12-28（HXG-13）：已删除废弃的 `apps/backend/users/models.py`——该文件是早期单文件模型实现，
+> 已被 `apps/backend/users/models/` 包（`user.py` / `child.py` / `verification.py`）取代；Python 导入时
+> 同名包优先于模块文件，该文件实际从未被加载，全仓无引用，删除后模型、迁移与校验均不受影响。
