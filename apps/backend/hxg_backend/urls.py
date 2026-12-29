@@ -19,11 +19,13 @@ from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 from django.views.static import serve
+from habits.views import habit_completions_list
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/users/', include('users.urls')),
     path('api/habits/', include('habits.urls')),
+    path('api/habit-completions/', habit_completions_list, name='habit-completions'),
     path('api/ai/', include('ai.urls')),
     path('api/coupons/', include('coupons.urls')),
     path('api/points/', include('points.urls')),
