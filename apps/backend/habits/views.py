@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from rest_framework import viewsets, status, serializers
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Q
@@ -146,17 +146,43 @@ class HabitViewSet(viewsets.ModelViewSet):
         """获取今天的习惯记录"""
         habit = self.get_object()
         today = datetime.now().date()
-        
+
         record = HabitRecord.objects.filter(
             habit=habit,
             execution_date=today
         ).first()
-        
+
         if record:
             serializer = HabitRecordSerializer(record)
             return Response(serializer.data)
         else:
             return Response(None)
+
+    @action(detail=True, methods=['post'])
+    def complete(self, request, pk=None):
+        """打卡：标记习惯完成/未完成（对齐前端 completeHabit 契约）"""
+        habit = self.get_object()
+        completed = request.data.get('completed', False)
+        today = datetime.now().date()
+
+        record, created = HabitRecord.objects.get_or_create(
+            habit=habit,
+            execution_date=today,
+            defaults={
+                'start_time': timezone.now(),
+                'end_time': timezone.now(),
+                'status': 'completed' if completed else 'pending',
+            }
+        )
+        if not created:
+            record.status = 'completed' if completed else 'pending'
+            record.save()
+
+        return Response({
+            'habit_id': habit.id,
+            'completed': completed,
+            'date': today.isoformat(),
+        })
 
 class HabitRecordViewSet(viewsets.ModelViewSet):
     """
@@ -356,3 +382,43 @@ class HabitRecordViewSet(viewsets.ModelViewSet):
         )
         
         return Response(dates)
+
+
+@api_view(['GET'])
+def habit_completions_list(request):
+    """GET /api/habit-completions — 查询习惯完成记录（对齐前端 getHabitCompletions 契约）"""
+    habit_id = request.query_params.get('habit_id')
+    start_date = request.query_params.get('start_date')
+    end_date = request.query_params.get('end_date')
+    page = int(request.query_params.get('page', 1))
+    per_page = int(request.query_params.get('per_page', 20))
+
+    queryset = HabitRecord.objects.all()
+    user_children = request.user.children.all()
+    queryset = queryset.filter(habit__child__in=user_children)
+
+    if habit_id:
+        queryset = queryset.filter(habit_id=habit_id)
+    if start_date:
+        queryset = queryset.filter(execution_date__gte=start_date)
+    if end_date:
+        queryset = queryset.filter(execution_date__lte=end_date)
+
+    total = queryset.count()
+    offset = (page - 1) * per_page
+    records = queryset[offset:offset + per_page]
+
+    results = []
+    for r in records:
+        results.append({
+            'habit_id': r.habit_id,
+            'completed': r.status == 'completed',
+            'date': r.execution_date.isoformat(),
+        })
+
+    return Response({
+        'count': total,
+        'next': f'?page={page + 1}&per_page={per_page}' if offset + per_page < total else None,
+        'previous': f'?page={page - 1}&per_page={per_page}' if page > 1 else None,
+        'results': results,
+    })

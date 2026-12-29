@@ -5,8 +5,8 @@ from . import views
 app_name = 'habits'
 
 router = DefaultRouter()
-router.register('', views.HabitViewSet, basename='habit')
 router.register('records', views.HabitRecordViewSet, basename='habit-record')
+router.register('', views.HabitViewSet, basename='habit')
 
 urlpatterns = [
     path('', include(router.urls)),
