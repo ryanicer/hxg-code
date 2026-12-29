@@ -14,5 +14,5 @@ redis==5.0.1
 openai==1.10.0
 qrcode[pil]==8.0
 django-celery-beat>=2.6.0
-requests
+requests==2.34.2
 cos-python-sdk-v5==1.9.34
