@@ -1,0 +1,226 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/index",
+      "style": {
+        "navigationBarTitleText": "登录"
+      }
+    },
+    {
+      "path": "pages/register/index",
+      "style": {
+        "navigationBarTitleText": "注册"
+      }
+    },
+    {
+      "path": "pages/habits/index",
+      "style": {
+        "navigationBarTitleText": "好习惯",
+        "disableScroll": true,
+        "enablePullDownRefresh": false
+      }
+    },
+    {
+      "path": "pages/habits/create",
+      "style": {
+        "navigationBarTitleText": "创建习惯"
+      }
+    },
+    {
+      "path": "pages/habits/detail",
+      "style": {
+        "navigationBarTitleText": "习惯详情"
+      }
+    },
+    {
+      "path": "pages/habits/edit",
+      "style": {
+        "navigationBarTitleText": "编辑习惯"
+      }
+    },
+    {
+      "path": "pages/children/selector",
+      "style": {
+        "navigationBarTitleText": "选择孩子"
+      }
+    },
+    {
+      "path": "pages/coupons/index",
+      "style": {
+        "navigationBarTitleText": "卡券"
+      }
+    },
+    {
+      "path": "pages/coupons/redeem",
+      "style": {
+        "navigationBarTitleText": "兑换卡券"
+      }
+    },
+    {
+      "path": "pages/coupons/use",
+      "style": {
+        "navigationBarTitleText": "使用卡券"
+      }
+    },
+    {
+      "path": "pages/coupons/detail",
+      "style": {
+        "navigationBarTitleText": "卡券详情"
+      }
+    },
+    {
+      "path": "pages/coupons/manage/index",
+      "style": {
+        "navigationBarTitleText": "卡券管理"
+      }
+    },
+    {
+      "path": "pages/coupons/manage/edit",
+      "style": {
+        "navigationBarTitleText": "编辑卡券"
+      }
+    },
+    {
+      "path": "pages/coupons/manage/create",
+      "style": {
+        "navigationBarTitleText": "新增卡券"
+      }
+    },
+    {
+      "path": "pages/reports/index",
+      "style": {
+        "navigationBarTitleText": "统计"
+      }
+    },
+    {
+      "path": "pages/reports/detail",
+      "style": {
+        "navigationBarTitleText": "报告详情"
+      }
+    },
+    {
+      "path": "pages/reports/history",
+      "style": {
+        "navigationBarTitleText": "历史报告"
+      }
+    },
+    {
+      "path": "pages/profile/index",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/profile/account",
+      "style": {
+        "navigationBarTitleText": "账户详情"
+      }
+    },
+    {
+      "path": "pages/profile/devices",
+      "style": {
+        "navigationBarTitleText": "设备管理",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/profile/device-detail",
+      "style": {
+        "navigationBarTitleText": "设备详情"
+      }
+    },
+    {
+      "path": "pages/profile/device-qrcode",
+      "style": {
+        "navigationBarTitleText": "二维码配网"
+      }
+    },
+    {
+      "path": "pages/profile/feedback",
+      "style": {
+        "navigationBarTitleText": "问题反馈"
+      }
+    },
+    {
+      "path": "pages/profile/family",
+      "style": {
+        "navigationBarTitleText": "我的家"
+      }
+    },
+    {
+      "path": "pages/profile/child-form",
+      "style": {
+        "navigationBarTitleText": "孩子信息"
+      }
+    },
+    {
+      "path": "pages/profile/password",
+      "style": {
+        "navigationBarTitleText": "修改密码"
+      }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "device-config",
+      "pages": [
+        {
+          "path": "guide",
+          "style": {
+            "navigationBarTitleText": "设备配网引导"
+          }
+        },
+        {
+          "path": "config",
+          "style": {
+            "navigationBarTitleText": "设备WiFi配置"
+          }
+        }
+      ]
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "好习惯",
+    "navigationBarBackgroundColor": "#F8F8F8",
+    "backgroundColor": "#F8F8F8"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#4fc08d",
+    "borderStyle": "black",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/habits/index",
+        "iconPath": "static/tabbar/nav-habit-off.png",
+        "selectedIconPath": "static/tabbar/nav-habit-on.png",
+        "text": "习惯"
+      },
+      {
+        "pagePath": "pages/coupons/index",
+        "iconPath": "static/tabbar/nav-coupon-off.png",
+        "selectedIconPath": "static/tabbar/nav-coupon-on.png",
+        "text": "卡券"
+      },
+      {
+        "pagePath": "pages/reports/index",
+        "iconPath": "static/tabbar/nav-report-off.png",
+        "selectedIconPath": "static/tabbar/nav-report-on.png",
+        "text": "统计"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "iconPath": "static/tabbar/nav-my-off.png",
+        "selectedIconPath": "static/tabbar/nav-my-on.png",
+        "text": "我的"
+      }
+    ]
+  },
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^uni-(.*)": "@/uni-ui/uni-$1/uni-$1.vue"
+    }
+  }
+}
