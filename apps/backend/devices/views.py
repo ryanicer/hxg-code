@@ -10,9 +10,6 @@ import base64
 import json
 import uuid
 import secrets
-import requests  # 用于代理MJPEG流
-from django.http import StreamingHttpResponse
-from rest_framework.reverse import reverse
 from rest_framework.permissions import AllowAny  # 允许匿名访问流代理
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -207,77 +204,6 @@ class DeviceViewSet(viewsets.ModelViewSet):
             'token': token_data['token'],
             'expires_at': token_data['expires_at']
         })
-    
-    @action(detail=True, methods=['get'])
-    def video_stream(self, request, pk=None):
-        """获取设备视频流URL"""
-        device = self.get_object()
-        user = request.user
-        
-        try:
-            # 检查设备是否在线
-            if device.status != 1:  # 1表示在线
-                return Response({"detail": "设备离线，无法获取视频流"}, status=status.HTTP_400_BAD_REQUEST)
-            
-            # 检查设备是否启用视频功能
-            config = DeviceConfig.objects.get(device=device)
-            if not config.video_enabled:
-                return Response({"detail": "设备未启用视频功能"}, status=status.HTTP_400_BAD_REQUEST)
-            
-            # 检查设备是否已有 IP
-            if not device.ip_address:
-                return Response({"detail": "设备IP未知，请先上报心跳"}, status=status.HTTP_400_BAD_REQUEST)
-            
-            # 记录视频访问日志
-            DeviceLog.objects.create(
-                device=device,
-                operation_type=4,  # 视频访问
-                operation_result=1,  # 成功
-                log_type='视频访问',
-                detail=f"用户 {user.phone} 访问设备视频流"
-            )
-            
-            # 返回后台代理的流地址，避免小程序直连局域网IP失败
-            # 生成后端代理流地址（DRF action 名称默认将下划线转为连字符）
-            proxy_url = reverse('device-stream-proxy', kwargs={'pk': device.id}, request=request)
-            video_url = proxy_url
-            
-            return Response({
-                "video_url": video_url,
-                "resolution": config.video_resolution or "640x480"
-            })
-            
-        except DeviceConfig.DoesNotExist:
-            return Response({"detail": "设备配置不存在"}, status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            return Response({"detail": f"获取视频流失败: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
-    @action(detail=True, methods=['get'], url_path='stream_proxy', permission_classes=[AllowAny])
-    def stream_proxy(self, request, pk=None):
-        """代理转发设备 MJPEG 视频流"""
-        # 避免使用默认 queryset（会对 user 进行过滤），直接根据 pk 获取设备
-        try:
-            device = Device.objects.get(pk=pk, is_deleted=False)
-        except Device.DoesNotExist:
-            return Response({"detail": "设备不存在"}, status=status.HTTP_404_NOT_FOUND)
-        
-        # 校验在线状态
-        if device.status != 1:
-            return Response({"detail": "设备离线，无法获取视频流"}, status=status.HTTP_400_BAD_REQUEST)
-        
-        # 通过禁用环境代理直接获取设备流并转发
-        session = requests.Session()
-        session.trust_env = False  # 禁用环境变量代理
-        upstream = session.get(
-            f"http://{device.ip_address}/stream",
-            stream=True,
-            timeout=5,
-            proxies={"http": None, "https": None}
-        )
-        return StreamingHttpResponse(
-            upstream.raw,
-            content_type=upstream.headers.get('Content-Type')
-        )
     
     @action(detail=False, methods=['get'])
     def check_binding_status(self, request):

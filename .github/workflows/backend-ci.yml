@@ -97,7 +97,7 @@ jobs:
       - name: Migration drift check
         run: python manage.py makemigrations --check --dry-run
 
-      - name: Devices tests (baseline, expect 53)
+      - name: Devices tests (baseline, expect 49)
         run: python manage.py test devices
 
       - name: Points transaction tests (baseline, expect 2)
