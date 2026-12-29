@@ -10,7 +10,6 @@ import base64
 import json
 import uuid
 import secrets
-from rest_framework.permissions import AllowAny  # 允许匿名访问流代理
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.http import JsonResponse
@@ -21,6 +20,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 from .models import Device, DeviceConfig, DeviceBinding, DeviceBindingToken, DeviceLog, DeviceAuth
+from .authentication import DeviceApiKeyAuthentication, authenticate_device_api_key, IsDeviceAuthenticated
 from .serializers import (
     DeviceSerializer, DeviceConfigSerializer, DeviceBindingSerializer,
     DeviceBindingTokenSerializer, DeviceLogSerializer,
@@ -119,6 +119,9 @@ class DeviceViewSet(viewsets.ModelViewSet):
             binding.status = 0  # 已解绑
             binding.unbind_time = timezone.now()
             binding.save()
+            
+            # HXG-17（D5）：解绑即吊销该设备的 DeviceAuth，旧持有者无法继续拉配置/心跳
+            DeviceAuth.objects.filter(device=device).update(status=0)
             
             # 记录设备解绑日志
             DeviceLog.objects.create(
@@ -267,30 +270,19 @@ class DeviceViewSet(viewsets.ModelViewSet):
                 "message": "无效的令牌"
             }, status=status.HTTP_404_NOT_FOUND)
     
-    @action(detail=True, methods=['post'], url_path='config/sync', permission_classes=[AllowAny])
+    @action(detail=True, methods=['post'], url_path='config/sync',
+            authentication_classes=[DeviceApiKeyAuthentication],
+            permission_classes=[IsDeviceAuthenticated])
     def config_sync(self, request, pk=None):
-        """设备端拉取配置"""
+        """设备端拉取配置（HXG-17：收敛为设备认证类，AllowAny 已移除）"""
         # 获取设备实例（不依赖用户绑定过滤）
         try:
             device = Device.objects.get(id=pk, is_deleted=False)
         except Device.DoesNotExist:
             return Response({'detail': '设备不存在'}, status=status.HTTP_404_NOT_FOUND)
-        # 设备认证: 支持 header 中 Token 或 body 中 token
-        auth_header = request.META.get('HTTP_AUTHORIZATION', '')
-        if auth_header.startswith('Token '):
-            token = auth_header.split()[1]
-        else:
-            token = request.data.get('token')
-        if not token:
-            return Response({'detail': '缺少认证令牌'}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            DeviceAuth.objects.get(
-                api_key=token,
-                status=1,
-                expires_at__gt=timezone.now(),
-                device=device
-            )
-        except DeviceAuth.DoesNotExist:
+        # 认证设备（DeviceAuth api_key：header Token 或 body token，阶段 1 兼容）
+        auth_device = request.user
+        if auth_device is None or getattr(auth_device, 'id', None) != device.id:
             return Response({'detail': '设备认证失败'}, status=status.HTTP_401_UNAUTHORIZED)
         try:
             from .config_service import DeviceConfigService
@@ -436,20 +428,10 @@ def upload_logs(request):
     logger.info(f"upload_logs params: raw_mac_address={raw_mac}, normalized_mac_address={mac_address}, token_length={len(token) if token else 0}, logLevel={log_level}, detail_length={len(detail) if detail else 0}")
     if not mac_address or not token or log_level is None or detail is None:
         return JsonResponse({'code': 400, 'message': '缺少必要参数'}, status=400)
-    # 认证设备
+    # 认证设备（HXG-17：与 config/sync/heartbeat 共用统一 DeviceAuth 校验）
     try:
-        auth = DeviceAuth.objects.get(
-            api_key=token,
-            status=1,
-            expires_at__gt=timezone.now(),
-            device__is_deleted=False
-        )
-        device = auth.device
-        # 数据库中的 MAC 可能带冒号/连字符或大小写不同，统一归一化后再比较
-        stored_mac_address = device.mac_address.replace(':', '').replace('-', '').upper()
-        if stored_mac_address != mac_address:
-            raise DeviceAuth.DoesNotExist
-    except DeviceAuth.DoesNotExist:
+        device, _ = authenticate_device_api_key(request, api_key=token, mac_address=mac_address)
+    except Exception:
         return JsonResponse({'code': 401, 'message': '设备认证失败'}, status=401)
     # 日志等级映射并创建日志
     level_map = {0: 'DEBUG', 1: 'INFO', 2: 'WARNING', 3: 'ERROR'}

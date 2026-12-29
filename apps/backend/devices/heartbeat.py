@@ -1,4 +1,5 @@
 from django.http import JsonResponse
+from rest_framework import exceptions
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny
 from django.utils import timezone
@@ -8,7 +9,8 @@ import ipaddress
 import logging
 
 from .services import DeviceHeartbeatService
-from .models import Device, DeviceAuth, DeviceLog
+from .models import DeviceLog
+from .authentication import authenticate_device_api_key
 from django.utils import timezone
 from core.logging_utils import mask_secret
 
@@ -56,17 +58,8 @@ def device_heartbeat(request):
         try:
             # 根据 token 和 mac_address 验证 API 密钥对应的设备
             logger.warning(f"认证参数调试: token={mask_secret(token)}, mac_address={mac_address}, status=1, expires_at>{timezone.now()}, is_deleted=False")
-            token_obj = DeviceAuth.objects.get(
-                api_key=token,
-                status=1,
-                expires_at__gt=timezone.now(),
-                device__is_deleted=False
-            )
-            device = token_obj.device
-            # 数据库中的 MAC 可能带冒号/连字符或大小写不同，统一归一化后再比较
-            stored_mac_address = device.mac_address.replace(':', '').replace('-', '').upper()
-            if stored_mac_address != mac_address:
-                raise DeviceAuth.DoesNotExist
+            # HXG-17：与 config/sync、upload_logs 共用统一 DeviceAuth 校验
+            device, _ = authenticate_device_api_key(request, api_key=token, mac_address=mac_address)
 
             # 更新设备在线状态和IP地址
             DeviceHeartbeatService.update_device_status(
@@ -93,9 +86,8 @@ def device_heartbeat(request):
                 'message': '心跳更新成功'
             })
             
-        except DeviceAuth.DoesNotExist:
-            logger.warning(f"DeviceAuth.DoesNotExist: token={mask_secret(token)}, mac_address={mac_address}")
-            logger.warning(f"Device authentication failed: {mac_address}")
+        except exceptions.AuthenticationFailed:
+            logger.warning(f"Device authentication failed: token={mask_secret(token)}, mac_address={mac_address}")
             return JsonResponse({
                 'code': 401,
                 'message': '设备认证失败'
