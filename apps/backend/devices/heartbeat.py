@@ -7,6 +7,7 @@ from datetime import timedelta
 import json
 import ipaddress
 import logging
+import re
 
 from .services import DeviceHeartbeatService
 from .models import DeviceLog
@@ -45,7 +46,14 @@ def device_heartbeat(request):
             }, status=400)
 
         # 校验可选 IP 地址格式，非法时不覆盖设备已有 IP
+        # HXG-28：拒绝整数写法（如 3232235777）——IPv4Address 接受十进制整数，
+        # 必须先限定点分十进制格式，防止整数写法绕过校验
         if ip_address:
+            if not re.fullmatch(r'(\d{1,3}\.){3}\d{1,3}', ip_address):
+                return JsonResponse({
+                    'code': 400,
+                    'message': '无效的IP地址'
+                }, status=400)
             try:
                 ipaddress.IPv4Address(ip_address)
             except (ValueError, TypeError):

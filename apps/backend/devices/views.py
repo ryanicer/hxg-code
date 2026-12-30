@@ -32,6 +32,8 @@ from .serializers import (
 
 class DeviceViewSet(viewsets.ModelViewSet):
     """设备管理视图集"""
+    # HXG-16：detail lookup 收窄为纯数字，防止非数字 pk 匹配
+    lookup_value_regex = r'\d+'
     queryset = Device.objects.filter(is_deleted=False)
     serializer_class = DeviceSerializer
     permission_classes = [permissions.IsAuthenticated]
