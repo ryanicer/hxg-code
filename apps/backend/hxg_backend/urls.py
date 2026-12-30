@@ -15,10 +15,9 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path, include, re_path
+from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.views.static import serve
 from habits.views import habit_completions_list
 
 urlpatterns = [
@@ -32,5 +31,10 @@ urlpatterns = [
     path('api/devices/', include('devices.urls')),
     path('api/statistics/', include('habit_statistics.urls')),
     path('api/feedback/', include('feedback.urls')),
-    re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
 ]
+
+# HXG-17：/media/ 去掉无条件 Django serve——仅 DEBUG 下本地直出；
+# 生产由反向代理（Nginx X-Accel，D11）或私有 COS（D12）按敏感度收权提供，
+# 对象级鉴权（反馈图必收权、头像登录可读，D10）随 D10/D11 裁定落地。
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
