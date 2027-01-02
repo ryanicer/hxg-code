@@ -13,7 +13,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        // 联调时可经 VITE_API_TARGET 覆盖（如后端落在 DELL 192.168.5.230:8000），默认本机 8000
+        target: process.env.VITE_API_TARGET || 'http://127.0.0.1:8000',
         changeOrigin: true
       }
     }
